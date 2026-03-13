@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>AI Recommendation Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ---------- GLOBAL ---------- */
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+        }
+
+        h1,
+        h2,
+        h3 {
+            margin: 0;
+        }
+
+        main {
+            padding: 2.5rem;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        /* ---------- HEADER ---------- */
+        header {
+            background: #ffffff;
+            padding: 1.5rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        header h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        header a {
+            background: #2563eb;
+            color: #fff;
+            text-decoration: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: 0.6rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        header a:hover {
+            background: #1e40af;
+        }
+
+        /* ---------- GRID ---------- */
+        .grid {
+            display: grid;
+            gap: 2rem;
+        }
+
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+        }
+
+        /* ---------- CARD ---------- */
+        .card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.12);
+        }
+
+        .card h2 {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #6b7280;
+            margin-bottom: 0.8rem;
+        }
+
+        .card p {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 0.3rem;
+        }
+
+        /* ---------- COLORS ---------- */
+        .text-blue {
+            color: #3b82f6;
+        }
+
+        .text-green {
+            color: #10b981;
+        }
+
+        .text-purple {
+            color: #8b5cf6;
+        }
+
+        .text-red {
+            color: #ef4444;
+        }
+
+        .text-yellow {
+            color: #facc15;
+        }
+
+        .text-orange {
+            color: #f97316;
+        }
+
+        /* ---------- TABLE ---------- */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+            font-size: 0.95rem;
+        }
+
+        th,
+        td {
+            padding: 0.9rem 1.2rem;
+            text-align: left;
+        }
+
+        th {
+            background: #f3f4f6;
+            color: #6b7280;
+            font-weight: 600;
+            border-radius: 0.5rem;
+        }
+
+        tbody tr {
+            background: #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+            transition: background 0.3s, transform 0.2s;
+            border-radius: 0.5rem;
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+            transform: translateY(-2px);
+        }
+
+        /* ---------- CHART CARD ---------- */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            padding: 1rem 0;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                padding: 1.5rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>📊 AI Recommendation Dashboard</h1>
+        <a href="/">Back to Recommendations</a>
+    </header>
+
+    <main>
+
+        <!-- METRICS CARDS -->
+        <div class="grid grid-4 mb-10">
+            <div class="card">
+                <h2>Total Requests</h2>
+                <p class="text-blue">{{ metrics.total_requests }}</p>
+            </div>
+            <div class="card">
+                <h2>Recommendation Calls</h2>
+                <p class="text-green">{{ metrics.recommend_requests }}</p>
+            </div>
+            <div class="card">
+                <h2>Click Events</h2>
+                <p class="text-purple">{{ metrics.click_events }}</p>
+            </div>
+            <div class="card">
+                <h2>CTR</h2>
+                <p class="text-red">
+                    {% if metrics.recommend_requests %}{{ (metrics.click_events / metrics.recommend_requests * 100) |
+                    round(2) }}%{% else %}0%{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- LATENCY CARDS -->
+        <div class="grid grid-2 mb-10">
+            <div class="card">
+                <h2>Average Latency</h2>
+                <p class="text-yellow">{{ avg_latency }} sec</p>
+            </div>
+            <div class="card">
+                <h2>Max Latency</h2>
+                <p class="text-orange">{{ max_latency }} sec</p>
+            </div>
+        </div>
+
+        <!-- RECENT EVENTS TABLE -->
+        <div class="card mb-10">
+            <h2>📜 Recent Events</h2>
+            <div style="overflow-x:auto; padding-top: 0.5rem;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Event</th>
+                            <th>User</th>
+                            <th>Item</th>
+                            <th>Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in logs %}
+                        <tr>
+                            <td>{{ l.ts | round(2) }}</td>
+                            <td>{{ l.event }}</td>
+                            <td>{{ l.user_id }}</td>
+                            <td>{{ l.get("item_id","-") }}</td>
+                            <td>{{ l.get("type","-") }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MODEL EVALUATION CHART -->
+        <h2>Normalized Metrics</h2>
+        <div class="grid grid-3 mb-10">
+            <!-- Content-Based -->
+            <div class="card">
+                <h2>Content-Based</h2>
+                <p>Precision@10: {{ cb_scores.precision_score }}%</p>
+                <p>Recall@10: {{ cb_scores.recall_score }}%</p>
+                <p>F1@10: {{ cb_scores.f1_score }}%</p>
+            </div>
+        
+            <!-- Collaborative Filtering -->
+            <div class="card">
+                <h2>Collaborative Filtering</h2>
+                <p>Precision@10: {{ cf_scores.precision_score }}%</p>
+                <p>Recall@10: {{ cf_scores.recall_score }}%</p>
+                <p>F1@10: {{ cf_scores.f1_score }}%</p>
+            </div>
+        
+            <!-- Hybrid -->
+            <div class="card">
+                <h2>Hybrid</h2>
+                <p>Precision@10: {{ hybrid_scores.precision_score }}%</p>
+                <p>Recall@10: {{ hybrid_scores.recall_score }}%</p>
+                <p>F1@10: {{ hybrid_scores.f1_score }}%</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📈 Model Evaluation Metrics</h2>
+            <div class="chart-container">
+                <canvas id="evalChart"></canvas>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- CHART.JS -->
+    <script>
+        const ctx = document.getElementById('evalChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Precision@10', 'Recall@10', 'F1@10'],
+                datasets: [
+                    {
+                        label: 'Content-Based',
+                        data: [{{ cb_metrics['precision@10'] }}, {{ cb_metrics['recall@10'] }}, {{ cb_metrics['f1@10'] }}],
+            backgroundColor: 'rgba(59,130,246,0.85)'
+                    },
+            {
+                label: 'Collaborative Filtering',
+                data: [{{ cf_metrics['precision@10'] }}, {{ cf_metrics['recall@10'] }}, {{ cf_metrics['f1@10'] }}],
+            backgroundColor: 'rgba(16,185,129,0.85)'
+                    },
+            {
+                label: 'Hybrid',
+                data: [{{ hybrid_metrics['precision@10'] }}, {{ hybrid_metrics['recall@10'] }}, {{ hybrid_metrics['f1@10'] }}],
+            backgroundColor: 'rgba(234,179,8,0.85)'
+                    }
+                ]
+            },
+            options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'top' },
+                title: { display: true, text: 'Model Evaluation Comparison', font: { size: 20, weight: 'bold' } }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#e5e7eb', borderDash: [5, 5] } },
+                x: { grid: { display: false } }
+            }
+        }
+        });
+    </script>
+
+</body>
+
+</html>
